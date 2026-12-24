@@ -31,6 +31,21 @@ def run_cli(*argv, stdin=None):
 
 
 class TestCLI(unittest.TestCase):
+    def test_serve_rejects_invalid_ports_before_socket_check(self):
+        with mock.patch("wippr.cli.port_in_use") as probe:
+            for port in ("-1", "65536"):
+                with self.subTest(port=port):
+                    code, _, err = run_cli("serve", "--port", port)
+                    self.assertEqual(code, 2)
+                    self.assertIn("--port must be between 0 and 65535", err)
+            probe.assert_not_called()
+
+    def test_serve_busy_max_port_suggests_valid_alternative(self):
+        with mock.patch("wippr.cli.port_in_use", return_value=True):
+            code, _, err = run_cli("serve", "--port", "65535")
+        self.assertEqual(code, 2)
+        self.assertIn("--port 65534", err)
+
     def test_home_and_version(self):
         code, out, _ = run_cli()
         self.assertEqual(code, 0)

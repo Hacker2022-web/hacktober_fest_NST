@@ -433,12 +433,15 @@ def port_in_use(host: str, port: int) -> bool:
 
 
 def cmd_serve(args) -> int:
+    if not 0 <= args.port <= 65535:
+        raise CLIError("--port must be between 0 and 65535")
     try:
         import uvicorn
     except ImportError:
         raise CLIError("uvicorn is not installed", hint="pip install 'uvicorn>=0.22'")
     if port_in_use(args.host, args.port):
-        raise CLIError(f"port {args.port} is already in use", hint=f"try `wippr serve --port {args.port + 1}`")
+        alternative = args.port + 1 if args.port < 65535 else 65534
+        raise CLIError(f"port {args.port} is already in use", hint=f"try `wippr serve --port {alternative}`")
 
     url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '') else args.host}:{args.port}"
     header("wippr cockpit", f"v{__version__}")
